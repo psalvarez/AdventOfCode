@@ -5,32 +5,6 @@
 #include <string>
 #include <vector>
 
-/*
-class TopThree
-{
-public:
-    void insert()
-    {
-
-    }
-
-    bool isTop(int Candidate, int CandidateApp)
-    {
-        for (int i = 0; i < 3; ++i)
-        {
-            if (CandidateApp > Appearances[i])
-            {
-                return true;
-            }
-        }
-        return false;
-    };
-
-private:
-    int IDs[3];
-    int Appearances[3];
-};
-*/
 
 struct Item
 {
@@ -82,5 +56,7 @@ int main()
     std::cout << IDList[0].ID * IDList[1].ID * IDList[2].ID << std::endl;
 
     // Get least common IDs
-
+    std::cout << "===========" << std::endl;
+    const int NItems = IDList.size();
+    std::cout << IDList[NItems - 1].ID * IDList[NItems - 2].ID * IDList[NItems - 3].ID << std::endl;
 }
