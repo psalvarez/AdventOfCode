@@ -1,9 +1,9 @@
-#include <cstdio>
+#include <algorithm>
 #include <iostream>
 #include <fstream>
+#include <map>
 #include <string>
 #include <sstream>
-#include <vector>
 
 namespace utils
 {
@@ -75,6 +75,33 @@ void computeRoute(const std::string& route)
     std::cout << "Travelled " << Waypoints.distance() << std::endl;
 }
 
+void maximizeAndComputeRoute(const std::string& route)
+{
+    std::string sortedRoute(route);
+    // Sorted by order of largest distance to the next.
+    // Probably an algorithmic way of doing it (i.e., getting the previous
+    // letter to mine in the buffer), but I'm too lazy to implement that now.
+    const std::map<char, int> WaypointToSorting = 
+    {
+        {'\n', -1},
+        {'r', 0},
+        {'v', 1},
+        {'b', 2},
+        {'g', 3},
+        {'y', 4},
+        {'o', 5},
+    };
+    std::sort(sortedRoute.begin(), sortedRoute.end(), [&WaypointToSorting](char a, char b){
+        const int aVal = WaypointToSorting.at(a);
+        const int bVal = WaypointToSorting.at(b);
+
+        return aVal < bVal;
+    });
+
+    std::cout << sortedRoute << std::endl;
+    computeRoute(sortedRoute);
+}
+
 int main()
 {
     std::string data = utils::readFile("./Input.txt");
@@ -83,6 +110,6 @@ int main()
     for (std::string line; std::getline(dataStream, line);)
     {
         std::cout << "=====\n";
-        computeRoute(line);
+        maximizeAndComputeRoute(line);
     }
 }
