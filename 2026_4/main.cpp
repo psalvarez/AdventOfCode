@@ -113,7 +113,7 @@ private:
         {
             const int absoluteIdx = chunkIdx * patternSize + relativeIdx;
             // utils::log("absoluteIdx " + std::to_string(absoluteIdx));
-            if (absoluteIdx > int(barcode.size() - 1)) // Need to take into account null character in the end
+            if (absoluteIdx >= int(barcode.size()))
             {
                 // utils::log("absoluteIdx out of bounds");
                 // If we reach out of bounds, all the chunks so far have been
@@ -141,7 +141,27 @@ private:
         return true;
     }
 
+protected:
     std::vector<std::string> barcodes;
+};
+
+class LongBarcodeProcessor : public BarcodeProcessor
+{
+public:
+    int totalInstructionNumber()
+    {
+        // A hack, but meh
+        std::string fullBarcode = "";
+        for (auto barcode : barcodes)
+        {
+            fullBarcode.append(barcode);
+        }
+
+        barcodes.clear();
+        barcodes.push_back(fullBarcode);
+        utils::log(fullBarcode);
+        return BarcodeProcessor::totalInstructionNumber();
+    }
 };
 
 int main()
@@ -149,7 +169,7 @@ int main()
     std::string data = utils::readFile("./Input.txt");
     std::istringstream dataStream(data);
 
-    BarcodeProcessor processor;
+    LongBarcodeProcessor processor;
     for (std::string line; std::getline(dataStream, line);)
     {
         std::cout << line << std::endl;
