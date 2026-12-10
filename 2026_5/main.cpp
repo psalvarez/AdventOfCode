@@ -44,13 +44,21 @@ public:
         std::set<int> output;
         for (int i : inputSet)
         {
-            output.emplace(execute(i));
+            int newValue = execute(i);
+            if (!tooManyDigits(newValue))
+                output.emplace(newValue);
         }
 
         return output;
     }
 
     virtual int execute(int in) const = 0;
+
+private:
+    bool tooManyDigits(int input)
+    {
+        return input / 10000 >= 1;
+    }   
 };
 
 class Append : public Control
@@ -183,7 +191,6 @@ public:
             // This could be more efficient by only executing on the _new_
             // values, but can't be bothered.
             std::cout << "Press " << p << std::endl;
-            std::cout << std::endl;
             std::set<int> stepOutput = executeAllControls(fullOutput);
             fullOutput.merge(stepOutput);
         }
@@ -191,6 +198,23 @@ public:
         return fullOutput;
     }
 
+    std::set<int> getNumbersWithinAnyPresses()
+    {
+        std::set<int> fullOutput{0};
+        std::set<int> previousOutput(fullOutput);
+        size_t p = 0; // Just really needed for logging
+        do
+        {
+            previousOutput = fullOutput;
+            std::cout << "Press " << p << std::endl;
+            std::set<int> stepOutput = executeAllControls(fullOutput);
+            fullOutput.merge(stepOutput);
+            ++p;
+        }
+        while(previousOutput != fullOutput);
+
+        return fullOutput;
+    }
 
 private:
 
@@ -206,13 +230,12 @@ private:
             fullOutput.merge(output);
         }
 
-        // std::cout << fullOutput.size() << std::endl;
+        /*
         for (auto i : fullOutput)
         {
             std::cout << std::to_string(i) << " ";
         }
-
-        std::cout << std::endl;
+        */
 
         return fullOutput;
     }
@@ -261,7 +284,6 @@ int main()
 
     // N.B. For this problem, I could simply hardcode my controls and save the
     // loading. Probably best to implement them though.
-    earlyTest();
     ControlCollection controls;
     for (std::string line; std::getline(dataStream, line);)
     {
@@ -269,12 +291,12 @@ int main()
         controls.loadControls(line);
     }
 
-    std::set<int> results = controls.getNumbersWithinPresses(3);
+    std::set<int> results = controls.getNumbersWithinAnyPresses();
     int total = 0;
     for (auto n : results)
     {
         total += n;
-        std::cout << n << std::endl;
+        // std::cout << n << std::endl;
     }
     
     std::cout << total << std::endl;
