@@ -31,6 +31,12 @@ namespace utils
     }
 }
 
+struct Coords
+{
+    int column;
+    int row;
+};
+
 class LightGrid
 {
 public:
@@ -79,6 +85,27 @@ public:
         const size_t sideSize = matrixLayout.size();
         
         return matrixLayout[sideSize / 2][sideSize / 2];
+    }
+
+    Coords find(size_t id) const
+    {
+        // I could've been a bit more intelligent and stored the matrix coords
+        // for each element when creating. Can't be bothered now though.
+        const size_t matrixSize = matrixLayout.size();
+        for (size_t row = 0; row < matrixSize; ++row)
+        {
+            for (size_t column = 0; column < matrixSize; ++column)
+            {
+                if (matrixLayout[row][column] == id)
+                {
+                    Coords out;
+                    out.row = row;
+                    out.column = column;
+                    return out;
+                }
+            }
+        }
+        return Coords{-1, -1};
     }
 
 private:
@@ -217,9 +244,80 @@ private:
         return idToConnected[lightIdx].size() == 2;
     }
 
+    // Don't think I'll need this, leaving just in case
+    Coords halfPiRotate(const Coords& in)
+    {
+        const int matrixSize = matrixLayout.size();
+        Coords out;
+        // I worked this out on paper and you'll have to trust me that this
+        // rotates the matrix 90 degrees (counterclockwise)
+        out.row = matrixSize - in.column - 1;
+        out.column = in.row;
+        return out;
+    }
+
     std::map<size_t, std::set<size_t>> idToConnected;
     std::vector<std::vector<size_t>> matrixLayout;
 };
+
+std::vector<float> calculateWeights(const Coords& myPoint, const Coords& ref0, const Coords& ref1, const Coords& ref2)
+{
+    // Again, you'll have to trust me on the math. It's a mixture of pen and
+    // paper, Gemini and Wikipedia.
+    const float denominator = (ref1.row - ref2.row) * (ref0.column - ref2.column) + (ref2.column - ref1.column) * (ref0.row - ref2.row);
+    std::vector<float> weights(3);
+    std::cout << "D " << denominator << std::endl;
+    // w0
+    weights[0] = ((ref1.row - ref2.row) * (myPoint.column - ref2.column) + (ref2.column - ref1.column) * (myPoint.row - ref2.row)) / denominator;
+    // w1
+    weights[1] = ((myPoint.row - ref2.row) * (ref0.column - ref2.column) + (ref2.column - myPoint.column) * (ref0.row - ref2.row)) / denominator;
+    assert(denominator != 0);
+    // w2
+    weights[2] = 1 - weights[0] - weights[1];
+
+
+    return weights;
+}
+
+// Only works with TestIn1.txt
+void transformTest(const LightGrid& grid)
+{
+    // Transformed coordinates
+    Coords oneT{11, 20};
+    Coords twoT{10, 22};
+    Coords threeT{12, 20};
+
+    Coords one = grid.find(1);
+    Coords two = grid.find(2);
+    Coords three = grid.find(3);
+    Coords myPoint = grid.find(7);
+    auto weights = calculateWeights(myPoint, one, two, three);
+
+    std::cout << "Transformed 7: " << oneT.column * weights[0] + twoT.column * weights[1] + threeT.column * weights[2] << ","
+                                   << oneT.row * weights[0] + twoT.row * weights[1] + threeT.row * weights[2] << std::endl;
+}
+
+void transform(const LightGrid& grid)
+{
+    // Transformed coordinates
+    Coords oneT{47,30};
+    Coords twoT{29,59};
+    Coords threeT{56,35};
+
+    Coords one = grid.find(1);
+    Coords two = grid.find(2);
+    Coords three = grid.find(3);
+    Coords myPoint = grid.find(2026);
+    auto weights = calculateWeights(myPoint, one, two, three);
+    
+    std::cout << "Weights: " << weights[0] << ","
+                             << weights[1] << ","
+                             << weights[2] << std::endl;
+    std::cout << "O.G. 2026: " << myPoint.column << "," << myPoint.row << std::endl;
+    std::cout << "O.G. 3: "    << three.column   << "," << three.row   << std::endl;
+    std::cout << "Transformed 2026: " << oneT.column * weights[0] + twoT.column * weights[1] + threeT.column * weights[2] << ","
+                                      << oneT.row * weights[0] + twoT.row * weights[1] + threeT.row * weights[2] << std::endl;
+}
 
 int main(int argc, char* argv[])
 {
@@ -233,14 +331,21 @@ int main(int argc, char* argv[])
     grid.printLoadedLights();
     grid.printGrid();
     std::cout << grid.getMiddleElement() << std::endl;
-    // First, read and store all the Lights and connections. Linked list sounds like a good alternative
-    // Lights with 2 connections are in the corner
-    // Lights with 3 connections are in the edge
-    // Lights with 4 connections are inside
-    // How can I determine orientation? (i.e., which edge goes on which direction)
-    // How can I determine the endpoints of each edge? I can walk from a corner following only the lights that have 3 connections.
-    // I think I'll have to load all the connections and then do some sorting
-    // into an actual matrix. Otherwise I don't know how to approach it. And I
-    // can determine the grid ordering by finding each line starting from an
-    // edge and walking down along the orthogonal edges.
+
+    // For Part 2, I will use linear/affine algebra. I was going for a different
+    // approach, but while laying it all down on paper this other thing became
+    // clearer. Basically, any coords in the matrix can be represented based on other 3 coords as barycentric coordinates:
+    // Lx = w0*L0 + w1*L1 + w2*L2 (where L0, L1 and L2 are our reference points
+    // and wx being the weights). These coords are preserved with scaling,
+    // rotations and translations (what we have here). So, as long as our
+    // reference points don't land in the same line (cross fingers, but looks
+    // like they don't), we should be able to calculate the weights by using the
+    // point we want to calculate and our references. Then we can just apply the
+    // same weights on the transformed reference points, and we'll get the new
+    // one. There is some math for it that involves linear equation systems and
+    // Crammers rule, so the code unfortunately will just represent the result.
+    if (fileName == "TestIn1.txt")
+        transformTest(grid);
+    else
+        transform(grid);
 }
